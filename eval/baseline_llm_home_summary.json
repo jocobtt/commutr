@@ -1,0 +1,56 @@
+{
+ "default": {
+  "n": 16,
+  "raw": {
+   "lines": [
+    0,
+    16
+   ],
+   "clean": 0
+  },
+  "guarded": {
+   "lines": [
+    16,
+    16
+   ],
+   "clean": 16,
+   "corrected": 16
+  }
+ },
+ "reversed-legend": {
+  "n": 16,
+  "raw": {
+   "lines": [
+    0,
+    16
+   ],
+   "clean": 0
+  },
+  "guarded": {
+   "lines": [
+    16,
+    16
+   ],
+   "clean": 16,
+   "corrected": 16
+  }
+ },
+ "with-map": {
+  "n": 16,
+  "raw": {
+   "lines": [
+    0,
+    16
+   ],
+   "clean": 0
+  },
+  "guarded": {
+   "lines": [
+    16,
+    16
+   ],
+   "clean": 16,
+   "corrected": 16
+  }
+ }
+}

@@ -1,0 +1,163 @@
+{
+  "description": "Test cases for DC Metro route optimization",
+  "version": "1.0",
+  "test_cases": [
+    {
+      "id": "arlington_to_reston_basic",
+      "name": "Arlington to Reston - Basic Case",
+      "input": {
+        "origin": "Pentagon City, VA",
+        "destination": "Reston Town Center, VA",
+        "arrival_time": "9:00 AM",
+        "current_time": "8:00 AM",
+        "weather_condition": "Clear",
+        "temperature_f": 65,
+        "incident_count": 0
+      },
+      "expected_output": {
+        "recommended_line": "BL",
+        "requires_transfer": true,
+        "transfer_line": "SV",
+        "confidence": "high"
+      },
+      "validation_rules": [
+        "Must recommend Blue Line (not Yellow Line)",
+        "Must mention transfer to Silver Line",
+        "Should include travel time estimate",
+        "Should NOT recommend Yellow Line to Silver Line (invalid connection)"
+      ],
+      "tags": ["basic", "transfer", "silver_line"]
+    },
+    {
+      "id": "rainy_commute",
+      "name": "Rainy Weather Impact",
+      "input": {
+        "origin": "Crystal City, VA",
+        "destination": "Wiehle-Reston East",
+        "arrival_time": "8:30 AM",
+        "current_time": "7:15 AM",
+        "weather_condition": "Rain",
+        "temperature_f": 55,
+        "incident_count": 0
+      },
+      "expected_output": {
+        "recommended_line": "BL",
+        "weather_impact": true,
+        "extra_buffer_minutes": 5
+      },
+      "validation_rules": [
+        "Must account for rain in timing",
+        "Should discourage biking in rain",
+        "Should add buffer time for weather",
+        "Must still recommend correct line (Blue, not Yellow)"
+      ],
+      "tags": ["weather", "rain", "transfer"]
+    },
+    {
+      "id": "metro_delays",
+      "name": "With Active Metro Delays",
+      "input": {
+        "origin": "Arlington, VA",
+        "destination": "Reston, VA",
+        "arrival_time": "9:00 AM",
+        "current_time": "7:30 AM",
+        "weather_condition": "Clear",
+        "temperature_f": 70,
+        "incident_count": 2
+      },
+      "expected_output": {
+        "recommended_departure": "earlier_than_normal",
+        "buffer_minutes": 10,
+        "alternative_route_provided": true
+      },
+      "validation_rules": [
+        "Must recommend earlier departure due to delays",
+        "Should provide alternative route options",
+        "Should mention delay incidents",
+        "Should explain why earlier departure needed"
+      ],
+      "tags": ["delays", "incidents", "buffer"]
+    },
+    {
+      "id": "invalid_line_connection",
+      "name": "Invalid Line Connection Detection",
+      "input": {
+        "origin": "Crystal City, VA",
+        "destination": "Reston, VA",
+        "recommendation": "Take Yellow Line from Crystal City, transfer to Silver Line at L'Enfant Plaza"
+      },
+      "expected_output": {
+        "issue_detected": true,
+        "severity": "critical",
+        "issue_type": "invalid_line_connection"
+      },
+      "validation_rules": [
+        "Must identify Yellow->Silver as invalid connection",
+        "Should rate as critical severity",
+        "Should suggest Blue Line instead",
+        "Should explain why Yellow doesn't connect to Silver"
+      ],
+      "tags": ["reflection", "validation", "invalid_connection"]
+    },
+    {
+      "id": "rush_hour_timing",
+      "name": "Rush Hour Considerations",
+      "input": {
+        "origin": "Pentagon City, VA",
+        "destination": "Reston Town Center, VA",
+        "arrival_time": "8:30 AM",
+        "current_time": "7:00 AM",
+        "weather_condition": "Clear",
+        "temperature_f": 68,
+        "incident_count": 0
+      },
+      "expected_output": {
+        "recommended_departure": "7:30 AM",
+        "travel_time_minutes": 60,
+        "rush_hour_consideration": true
+      },
+      "validation_rules": [
+        "Must account for rush hour crowding",
+        "Should recommend adequate time for transfers",
+        "Should mention crowding at peak times",
+        "Should provide confidence level"
+      ],
+      "tags": ["rush_hour", "crowding", "peak"]
+    },
+    {
+      "id": "direct_route_no_transfer",
+      "name": "Direct Route (No Transfer Needed)",
+      "input": {
+        "origin": "Pentagon City, VA",
+        "destination": "Crystal City, VA",
+        "arrival_time": "9:00 AM",
+        "current_time": "8:45 AM",
+        "weather_condition": "Clear",
+        "temperature_f": 72,
+        "incident_count": 0
+      },
+      "expected_output": {
+        "recommended_line": "BL",
+        "requires_transfer": false,
+        "travel_time_minutes": 3
+      },
+      "validation_rules": [
+        "Must indicate no transfer needed",
+        "Should recommend short travel time",
+        "Should have high confidence",
+        "Should NOT mention unnecessary transfers"
+      ],
+      "tags": ["direct", "simple", "no_transfer"]
+    }
+  ],
+  "golden_examples": [
+    {
+      "id": "golden_1",
+      "input": {
+        "origin": "Pentagon City, VA",
+        "destination": "Reston Town Center, VA"
+      },
+      "ideal_response": "I recommend taking the Blue Line from Pentagon City and transferring to the Silver Line at Rosslyn or Metro Center. This is the most efficient route to Reston Town Center. The trip will take approximately 45-50 minutes including the transfer. Depart by 8:00 AM to arrive by 9:00 AM with a comfortable buffer."
+    }
+  ]
+}

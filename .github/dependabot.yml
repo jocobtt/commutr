@@ -1,0 +1,93 @@
+version: 2
+updates:
+  # GitHub Actions - Keep workflows up to date
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "⬆"
+      prefix-development: "⬆"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  # Python Backend - Using pip ecosystem (Dependabot doesn't support uv yet)
+  # Dependabot will update pyproject.toml, then run: uv sync
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "⬆"
+      prefix-development: "⬆"
+    labels:
+      - "dependencies"
+      - "python"
+    # Allow both direct and indirect dependency updates
+    allow:
+      - dependency-type: "all"
+    # Ignore major version updates for stable dependencies
+    ignore:
+      - dependency-name: "fastapi"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "sqlalchemy"
+        update-types: ["version-update:semver-major"]
+    # Group minor and patch updates together
+    groups:
+      python-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Frontend (React/npm)
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "⬆"
+      prefix-development: "⬆"
+    labels:
+      - "dependencies"
+      - "frontend"
+    # Ignore major version updates for React ecosystem
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+    # Group dependency updates
+    groups:
+      react-ecosystem:
+        patterns:
+          - "react*"
+          - "@types/react*"
+      development-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Docker - Keep base images updated
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "⬆"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  - package-ecosystem: "docker"
+    directory: "/frontend"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "⬆"
+    labels:
+      - "dependencies"
+      - "docker"

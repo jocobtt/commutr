@@ -1,0 +1,37 @@
+name: WMATA station drift
+
+# The line network (src/services/wmata_stations.json) is a committed snapshot of WMATA's station
+# list. This compares it with the live API weekly, so a new station or line change gets noticed.
+# Kept out of the main CI job: it depends on an external API and a secret, and shouldn't block PRs.
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    env:
+      WMATA_API_KEY: ${{ secrets.WMATA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Check snapshot against WMATA
+        if: env.WMATA_API_KEY != ''
+        run: uv run python scripts/refresh_wmata_stations.py --check
+
+      - name: Skipped (no WMATA_API_KEY secret)
+        if: env.WMATA_API_KEY == ''
+        run: echo "::warning::WMATA_API_KEY secret is not set; drift check skipped"

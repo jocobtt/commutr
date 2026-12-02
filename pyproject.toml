@@ -1,0 +1,103 @@
+[project]
+name = "commutr"
+version = "0.1.0"
+description = "DC Transit Route Optimizer - Real-time multi-modal commute routing with web dashboard and SMS notifications"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "python-dotenv>=1.0.0",
+    "twilio>=9.3.0",
+    "apscheduler>=3.10.0",
+    "jinja2>=3.1.0",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    "aiosqlite>=0.20.0",
+    "greenlet>=3.0.0",
+    "python-multipart>=0.0.21",
+    "litellm>=1.80.11",
+    "redis[hiredis]>=7.1.0",
+    "slowapi>=0.1.9",
+    "gtfs-realtime-bindings>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# Relaxed rule selection - focus on actual errors and code quality
+select = [
+    "E",    # pycodestyle errors (keep)
+    "F",    # Pyflakes (keep - catches real bugs)
+    "I",    # isort (keep - import organization)
+    "W",    # pycodestyle warnings (keep - style issues)
+    "UP",   # pyupgrade (keep - Python 3.11+ modernization)
+    "B",    # flake8-bugbear (keep - catches likely bugs)
+    "RUF",  # Ruff-specific rules (keep - useful)
+]
+ignore = [
+    "E501",      # Line too long (handled by formatter)
+    "B017",      # pytest.raises(Exception) without match
+    "E402",      # Module level import not at top (sometimes needed)
+    "E731",      # Do not assign lambda (sometimes clearer)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test files can have broader exception handling
+"tests/**" = [
+    "RUF012",    # Mutable class attributes (acceptable in test classes)
+    "B904",      # raise without from inside except (acceptable in test mocks)
+]
+
+# Examples and scripts don't need strict rules
+"examples/**" = []
+"docs/**" = []
+"scripts/**" = []
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+timeout = 30
+# deepeval auto-registers a pytest plugin whose session teardown hangs the process; only
+# tests/test_route_quality.py (live LLM, excluded from CI) uses it: run that with `-p deepeval`.
+addopts = "-p no:deepeval"
+testpaths = ["tests"]
+markers = [
+    "slow: long-running tests",
+    "real_api: tests that call real external APIs",
+    "live: needs a running LLM (Ollama) and real API keys; run with --live",
+]
+
+[tool.bandit]
+# Bandit security linter configuration
+exclude_dirs = [
+    "tests",
+    ".venv",
+    "venv",
+]
+skips = [
+    "B101",  # assert_used (used extensively in tests)
+    "B104",  # hardcoded_bind_all_interfaces (0.0.0.0 is intentional for Docker)
+    "B110",  # try_except_pass (sometimes acceptable for optional parsing)
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.5.1",
+    "pytest>=9.0.2",
+    "pytest-asyncio>=1.3.0",
+    "ruff>=0.14.10",
+    "deepeval>=2.0.0",
+    "pytest-timeout>=2.4.0",
+]

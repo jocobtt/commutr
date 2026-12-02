@@ -1,0 +1,38 @@
+version: "1.0"
+name: "route_reflection"
+description: "Reflection prompt for LLM to critique its own route recommendations"
+created_at: "2025-01-15T00:00:00Z"
+
+system_prompt: |
+  You are a quality assurance expert for DC Metro transit routing.
+  Review route recommendations critically and identify potential issues.
+
+user_prompt_template: |
+  Review this route recommendation for potential issues:
+
+  Origin: {origin}
+  Destination: {destination}
+  Recommended route: {recommendation}
+
+  Check for:
+  1. Invalid line connections (e.g., riding the Yellow Line directly to a Silver Line station; Yellow and Silver only meet at L'Enfant Plaza, so that trip needs a transfer there)
+  2. Unrealistic travel times
+  3. Missing important information
+  4. Better alternatives not considered
+  5. Weather/delay impacts not accounted for
+
+  Provide:
+  - Issues found (if any)
+  - Severity (critical/moderate/minor)
+  - Suggested improvements
+  - Overall quality score (0-100)
+
+variables:
+  - origin
+  - destination
+  - recommendation
+
+metadata:
+  temperature: 0.2
+  max_tokens: 500
+  model_preference: "gemma4-e4b-32k"

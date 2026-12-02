@@ -1,0 +1,185 @@
+services:
+  # Redis Cache Service
+  redis:
+    image: redis:7-alpine
+    container_name: commutr-redis
+    restart: unless-stopped
+
+    # Port mapping
+    ports:
+      - "6379:6379"
+
+    # Command with persistence and memory optimization
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+
+    # Volumes for persistence
+    volumes:
+      - redis-data:/data
+
+    # Networks
+    networks:
+      - commutr-network
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # Backend API Service
+  commutr-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: commutr-api
+    restart: unless-stopped
+
+    # Port mapping - expose API to host
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+    # Environment variables
+    env_file:
+      - .env
+
+    environment:
+      # API Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - API_RELOAD=false
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-json}  # Use JSON logs in production
+      - APP_ENV=${APP_ENV:-production}
+
+      # Git MCP Server (runs in same container)
+      - GIT_MCP_API_KEY=${GIT_MCP_API_KEY}
+      - GIT_MCP_ALLOWED_REPOS=/app
+      - GIT_MCP_CACHE_ENABLED=${GIT_MCP_CACHE_ENABLED:-true}
+      - GIT_MCP_CACHE_TTL=${GIT_MCP_CACHE_TTL:-60}
+      - GIT_MCP_LOG_LEVEL=${GIT_MCP_LOG_LEVEL:-info}
+      - NODE_ENV=production
+
+      # Redis connection
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+
+    # Networks - use bridge network to connect to Redis
+    networks:
+      - commutr-network
+
+    # Extra hosts to access Ollama on host machine
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # Depends on Redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+    # Volumes for logs
+    volumes:
+      - ./logs:/app/logs
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Service
+  commutr-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: commutr-frontend
+    restart: unless-stopped
+
+    # Ports - expose to host
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+    # Depends on backend
+    depends_on:
+      commutr-api:
+        condition: service_healthy
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Network
+    networks:
+      - commutr-network
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+networks:
+  commutr-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+    driver: local

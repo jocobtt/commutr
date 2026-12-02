@@ -1,0 +1,83 @@
+# Pre-commit hooks for code quality and consistency
+# See https://pre-commit.com for more information
+
+repos:
+  # Ruff - Fast Python linter and formatter (replaces flake8, black, isort, etc.)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.10
+    hooks:
+      # Run the linter with auto-fix enabled (safe fixes only)
+      - id: ruff
+        args: [--fix, --exit-zero]
+        types_or: [python, pyi]
+      # Run the formatter
+      - id: ruff-format
+        types_or: [python, pyi]
+
+  # Pre-commit hooks for general file checks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      # Prevent committing large files (>500KB)
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      # Check for files that would conflict in case-insensitive filesystems
+      - id: check-case-conflict
+      # Check for merge conflicts
+      - id: check-merge-conflict
+      # Check JSON files are valid
+      - id: check-json
+      # Check YAML files are valid
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      # Check TOML files are valid
+      - id: check-toml
+      # Ensure files end with a newline
+      - id: end-of-file-fixer
+      # Trim trailing whitespace
+      - id: trailing-whitespace
+      # Detect private keys
+      - id: detect-private-key
+      # Check for debugger imports
+      - id: debug-statements
+
+  # Check for common security issues (only high severity)
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.0
+    hooks:
+      - id: bandit
+        args: ["-c", "pyproject.toml", "-ll", "-i"]  # -ll = only HIGH severity, -i = show info
+        additional_dependencies: ["bandit[toml]"]
+        exclude: ^tests/
+
+# Configuration for pre-commit
+default_language_version:
+  python: python3
+
+# Files to exclude from all hooks
+exclude: |
+  (?x)^(
+      \.git/|
+      \.venv/|
+      venv/|
+      __pycache__/|
+      \.pytest_cache/|
+      \.ruff_cache/|
+      data/|
+      logs/|
+      frontend/|
+      .*\.egg-info/
+  )$
+
+# Run hooks on all files when config changes
+ci:
+  autofix_commit_msg: |
+    [pre-commit.ci] auto fixes from pre-commit hooks
+
+    for more information, see https://pre-commit.ci
+  autofix_prs: true
+  autoupdate_branch: ''
+  autoupdate_commit_msg: '[pre-commit.ci] pre-commit autoupdate'
+  autoupdate_schedule: weekly
+  skip: []
+  submodules: false

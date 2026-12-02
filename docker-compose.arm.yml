@@ -1,0 +1,118 @@
+# Docker Compose configuration optimized for ARM devices
+# (Raspberry Pi 4, Jetson Nano)
+#
+# Usage:
+#   docker-compose -f docker-compose.arm.yml up -d
+#
+# Resource limits are tuned for 4GB RAM devices
+# Consider reducing if using Raspberry Pi 3 or 2GB models
+
+services:
+  # Backend API Service
+  commutr-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.arm
+    container_name: commutr-api
+    restart: unless-stopped
+
+    # Environment variables
+    env_file:
+      - .env
+
+    environment:
+      # API Configuration
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+
+      # Database - SQLite with WAL mode for better SD card performance
+      - DATABASE_URL=sqlite+aiosqlite:////app/data/commutr.db
+      - DATABASE_ECHO=false
+
+      # LLM Configuration
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+
+      # For local Ollama (optional)
+      # - LLM_PROVIDER=ollama
+      # - OLLAMA_BASE_URL=http://ollama:11434
+
+      # WMATA API
+      - WMATA_API_KEY=${WMATA_API_KEY}
+
+      # Twilio SMS
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER}
+      - USER_PHONE_NUMBER=${USER_PHONE_NUMBER}
+
+    # Ports
+    ports:
+      - "8000:8000"
+
+    # Volumes - persist database and logs
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+
+    # Resource limits for 4GB device
+    # Adjust if using smaller device
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 768M
+        reservations:
+          cpus: '0.5'
+          memory: 384M
+
+    # Logging - limit log size for SD card
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+    # Healthcheck
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Local Ollama LLM (requires significant resources)
+  # Uncomment if you want to run LLM locally
+  # Best on Jetson Nano or Pi 5 with 8GB RAM
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: commutr-ollama
+  #   restart: unless-stopped
+  #
+  #   ports:
+  #     - "11434:11434"
+  #
+  #   volumes:
+  #     - ollama-data:/root/.ollama
+  #
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '2'
+  #         memory: 2G
+  #       reservations:
+  #         cpus: '1'
+  #         memory: 1G
+  #
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "5m"
+  #       max-file: "2"
+
+# Volumes
+# volumes:
+#   ollama-data:  # Uncomment if using Ollama

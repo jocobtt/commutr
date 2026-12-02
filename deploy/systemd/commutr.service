@@ -1,0 +1,44 @@
+# SystemD service file for Commutr
+#
+# Installation:
+#   1. Copy this file to /etc/systemd/system/commutr.service
+#   2. Update WorkingDirectory and User to match your setup
+#   3. Run: sudo systemctl daemon-reload
+#   4. Run: sudo systemctl enable commutr
+#   5. Run: sudo systemctl start commutr
+#
+# Commands:
+#   sudo systemctl status commutr    # Check status
+#   sudo systemctl stop commutr      # Stop service
+#   sudo systemctl restart commutr   # Restart service
+#   sudo journalctl -u commutr -f    # View logs
+
+[Unit]
+Description=Commutr - DC Transit Route Optimizer
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+# Update these paths to match your installation
+WorkingDirectory=/home/pi/commutr
+User=pi
+Group=pi
+
+# Start containers
+ExecStart=/usr/bin/docker-compose -f docker-compose.arm.yml up -d
+
+# Stop containers
+ExecStop=/usr/bin/docker-compose -f docker-compose.arm.yml down
+
+# Restart policy
+Restart=on-failure
+RestartSec=10s
+
+# Environment
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+[Install]
+WantedBy=multi-user.target

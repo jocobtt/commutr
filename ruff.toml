@@ -1,0 +1,96 @@
+# Ruff configuration for Commutr project
+# See https://docs.astral.sh/ruff/configuration/
+
+# Exclude common directories
+extend-exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    "data",
+    "logs",
+    "*.egg-info",
+    "dist",
+    "build",
+]
+
+# Target Python 3.12
+target-version = "py312"
+
+# Line length to match black's default
+line-length = 100
+
+[lint]
+# Relaxed rule selection — focus on actual errors and code quality
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes (catches real bugs)
+    "I",    # isort (import sorting)
+    "UP",   # pyupgrade (Python 3.11+ modernization)
+    "B",    # flake8-bugbear (catches likely bugs)
+    "RUF",  # ruff-specific rules
+]
+
+ignore = [
+    "E501",   # line-too-long (handled by formatter)
+    "B017",   # pytest.raises(Exception) without match
+    "E402",   # module-level-import-not-at-top (sometimes needed)
+    "E731",   # lambda-assignment (sometimes clearer)
+    "B008",   # function-call-in-default-argument (FastAPI Depends())
+]
+
+# Allow autofix for all enabled rules
+fixable = ["ALL"]
+unfixable = []
+
+# Allow unused variables when underscore-prefixed
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[lint.per-file-ignores]
+# Test files can use assert and have broader exception handling
+"tests/**/*.py" = [
+    "RUF012",  # mutable-class-attributes (acceptable in test classes)
+    "B904",    # raise-without-from-inside-except (acceptable in test mocks)
+    "F821",    # undefined-name (fixtures from conftest)
+]
+
+# Ignore import rules in __init__.py
+"__init__.py" = [
+    "F401",  # unused-import
+]
+
+[lint.isort]
+# Organize imports
+known-first-party = ["src"]
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+
+[lint.pydocstyle]
+# Use Google-style docstrings
+convention = "google"
+
+[lint.pylint]
+# Limit complexity
+max-args = 10
+max-branches = 15
+max-returns = 6
+max-statements = 60
+
+[format]
+# Formatting options (like black)
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# Prefer single-line docstrings when possible
+docstring-code-format = true
+docstring-code-line-length = 88

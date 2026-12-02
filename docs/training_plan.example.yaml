@@ -1,0 +1,10 @@
+# Copy to data/training_plan.yaml and edit. Values: rest, easy, moderate, hard, key.
+weekly:
+  monday: easy
+  tuesday: hard
+  wednesday: easy
+  thursday: moderate
+  friday: rest
+  saturday: key
+dates:
+  2026-11-21: rest

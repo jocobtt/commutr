@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .route-info {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .route-info h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .value {
+            color: #333;
+        }
+
+        .current-route {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .current-route h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .route-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .route-summary .duration {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .route-summary .description {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .segments {
+            margin-top: 20px;
+        }
+
+        .segment {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .segment .mode {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .weather-widget {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .weather-widget h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .weather-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .temp {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #48bb78;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .status-text {
+            color: #48bb78;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c33;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Commutr</h1>
+            <p class="subtitle">
+                <span class="status-indicator"></span>
+                <span class="status-text" id="connectionStatus">Connecting...</span>
+            </p>
+        </header>
+
+        <div class="route-info">
+            <h2>Your Commute</h2>
+            <div class="info-row">
+                <span class="label">From:</span>
+                <span class="value">{{ home_address }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">To:</span>
+                <span class="value">{{ work_address }}</span>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="current-route">
+                <h2>Current Best Route</h2>
+                <div id="routeContent">
+                    <div class="loading">Loading route data...</div>
+                </div>
+            </div>
+
+            <div class="weather-widget">
+                <h3>Current Weather</h3>
+                <div id="weatherContent">
+                    <div class="loading">Loading weather...</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="disruptions" style="display: none;">
+            <div class="error">
+                <strong>Service Alert:</strong>
+                <span id="disruptionText"></span>
+            </div>
+        </div>
+
+        <footer>
+            <p>Built for Washington, DC commuters who value their time.</p>
+            <p style="margin-top: 10px; font-size: 0.9rem;">Last update: <span id="lastUpdate">Never</span></p>
+        </footer>
+    </div>
+
+    <script>
+        // Server-Sent Events connection for real-time updates
+        let eventSource = null;
+        const connectionStatus = document.getElementById('connectionStatus');
+        const routeContent = document.getElementById('routeContent');
+        const weatherContent = document.getElementById('weatherContent');
+        const lastUpdate = document.getElementById('lastUpdate');
+
+        function connectSSE() {
+            eventSource = new EventSource('/events');
+
+            eventSource.onopen = () => {
+                connectionStatus.textContent = 'Connected - Live Updates';
+                connectionStatus.className = 'status-text';
+            };
+
+            eventSource.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    updateDashboard(data);
+                } catch (error) {
+                    console.error('Error parsing SSE data:', error);
+                }
+            };
+
+            eventSource.onerror = (error) => {
+                console.error('SSE connection error:', error);
+                connectionStatus.textContent = 'Connection Lost - Retrying...';
+                connectionStatus.style.color = '#e53e3e';
+
+                // Reconnect after 5 seconds
+                eventSource.close();
+                setTimeout(connectSSE, 5000);
+            };
+        }
+
+        function updateDashboard(data) {
+            // Update timestamp
+            const now = new Date(data.timestamp);
+            lastUpdate.textContent = now.toLocaleTimeString();
+
+            // Update route information
+            if (data.best_route) {
+                const route = data.best_route;
+                routeContent.innerHTML = `
+                    <div class="route-summary">
+                        <div class="duration">${route.duration_minutes} min</div>
+                        <div class="description">${route.description}</div>
+                        ${route.next_departure ? `<div style="margin-top: 15px; font-size: 1rem;">Next departure: ${route.next_departure}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            // Update weather information
+            if (data.weather) {
+                const weather = data.weather;
+                weatherContent.innerHTML = `
+                    <div class="weather-info">
+                        <div class="temp">${weather.temperature}°F</div>
+                        <div>
+                            <div style="font-size: 1.2rem; margin-bottom: 5px;">${weather.condition}</div>
+                            <div style="color: #666;">${weather.impact}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Update disruptions
+            const disruptionsDiv = document.getElementById('disruptions');
+            if (data.disruptions && data.disruptions.length > 0) {
+                disruptionsDiv.style.display = 'block';
+                document.getElementById('disruptionText').textContent = data.disruptions[0];
+            } else {
+                disruptionsDiv.style.display = 'none';
+            }
+        }
+
+        // Connect when page loads
+        connectSSE();
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (eventSource) {
+                eventSource.close();
+            }
+        });
+    </script>
+</body>
+</html>

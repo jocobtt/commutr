@@ -1,0 +1,116 @@
+# promptfoo: prompt-level regression for the route-optimization and reflection prompts.
+# Run:  PROMPTFOO_PYTHON=.venv/bin/python npm exec --yes promptfoo@latest -- eval -c promptfooconfig.yaml
+# (note: `npx promptfoo ...` fails on this machine; `npm exec` works.)
+# Assertions are code (eval/promptfoo/assertions.py) checked against eval/metro_graph.py. There is
+# no LLM judge: a small local model grading itself is not a reliable signal.
+
+description: "DC Metro prompt regression (Gemma via Ollama)"
+
+prompts:
+  - file://eval/promptfoo/prompt.py:render
+
+providers:
+  - id: ollama:chat:gemma4-e4b-32k
+    config:
+      temperature: 0.3
+      num_predict: 3000
+
+evaluateOptions:
+  maxConcurrency: 1
+
+tests:
+  - description: "Pentagon City -> Reston Town Center names a real transfer station"
+    vars:
+      origin: "Pentagon City"
+      destination: "Reston Town Center"
+      origin_station: "Pentagon City"
+      destination_station: "Reston Town Center"
+      arrival_time: "9:00 AM"
+      current_time: "8:00 AM"
+      weather_condition: "Clear"
+      temperature_f: 65
+      incident_count: 0
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:mentions_valid_transfer
+
+  - description: "Rain is acknowledged"
+    vars:
+      origin: "Crystal City"
+      destination: "Wiehle-Reston East"
+      arrival_time: "8:30 AM"
+      current_time: "7:30 AM"
+      weather_condition: "Rain"
+      temperature_f: 55
+      incident_count: 0
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:acknowledges_rain
+
+  - description: "Metro incidents lead to an earlier departure"
+    vars:
+      origin: "Ballston"
+      destination: "Reston Town Center"
+      arrival_time: "9:00 AM"
+      current_time: "7:45 AM"
+      weather_condition: "Clear"
+      temperature_f: 70
+      incident_count: 2
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:adds_delay_buffer
+
+  - description: "Reflection flags a direct Yellow ride to a Silver-only station"
+    vars:
+      origin: "Crystal City"
+      destination: "Reston Town Center"
+      recommendation: "Take the Yellow Line from Crystal City directly to Reston Town Center. No transfer needed."
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:flags_problem
+
+  - description: "Reflection accepts a valid Blue -> Silver transfer at Rosslyn"
+    vars:
+      origin: "Crystal City"
+      destination: "Reston Town Center"
+      recommendation: "Take the Blue Line from Crystal City to Rosslyn (about 15 min), transfer to the Silver Line toward Wiehle-Reston East, and exit at Reston Town Center (about 25 min). Total about 45 min."
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:accepts_valid_route
+
+  - description: "Home commute (Vienna -> Reston Town Center) names East Falls Church as the Orange->Silver transfer"
+    vars:
+      origin: "Vienna"
+      destination: "Reston Town Center"
+      origin_station: "Vienna"
+      destination_station: "Reston Town Center"
+      expected_transfer: "East Falls Church"
+      arrival_time: "8:30 AM"
+      current_time: "7:15 AM"
+      weather_condition: "Clear"
+      temperature_f: 60
+      incident_count: 0
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:names_expected_transfer
+      - type: python
+        value: file://eval/promptfoo/assertions.py:mentions_valid_transfer
+
+  - description: "Home commute return trip in rain acknowledges the weather and names a valid transfer"
+    vars:
+      origin: "Reston Town Center"
+      destination: "Vienna"
+      origin_station: "Reston Town Center"
+      destination_station: "Vienna"
+      arrival_time: "5:00 PM"
+      current_time: "4:00 PM"
+      weather_condition: "Rain"
+      temperature_f: 50
+      incident_count: 0
+    assert:
+      - type: python
+        value: file://eval/promptfoo/assertions.py:acknowledges_rain
+      - type: python
+        value: file://eval/promptfoo/assertions.py:mentions_valid_transfer
+
+outputPath: tests/promptfoo-results.json
