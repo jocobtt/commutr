@@ -15,7 +15,7 @@ jobs:
     env:
       WMATA_API_KEY: ${{ secrets.WMATA_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
         with:
